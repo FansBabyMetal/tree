@@ -1,70 +1,82 @@
 import streamlit as st
 from graphviz import Digraph
 
-# =========================
-# NODE BST
-# =========================
+# =====================================
+# CLASS NODE BST
+# =====================================
 class Node:
-    def __init__(self, data):
-        self.data = data
+    def __init__(self, nim, nama):
+        self.nim = nim
+        self.nama = nama
         self.left = None
         self.right = None
 
 
-# =========================
+# =====================================
 # INSERT BST
-# =========================
-def insert(root, data):
+# =====================================
+def insert(root, nim, nama):
 
     if root is None:
-        return Node(data)
+        return Node(nim, nama)
 
-    if data < root.data:
-        root.left = insert(root.left, data)
+    if nim < root.nim:
+        root.left = insert(root.left, nim, nama)
 
-    elif data > root.data:
-        root.right = insert(root.right, data)
+    elif nim > root.nim:
+        root.right = insert(root.right, nim, nama)
 
     return root
 
 
-# =========================
-# TRAVERSAL
-# =========================
+# =====================================
+# INORDER
+# =====================================
 def inorder(root, result):
+
     if root:
+
         inorder(root.left, result)
-        result.append(root.data)
+
+        result.append({
+            "NIM": root.nim,
+            "Nama": root.nama
+        })
+
         inorder(root.right, result)
 
 
-def preorder(root, result):
-    if root:
-        result.append(root.data)
-        preorder(root.left, result)
-        preorder(root.right, result)
-
-
-def postorder(root, result):
-    if root:
-        postorder(root.left, result)
-        postorder(root.right, result)
-        result.append(root.data)
-
-
-# =========================
-# DELETE SUBTREE
-# =========================
-def delete_subtree(root, value):
+# =====================================
+# SEARCH
+# =====================================
+def search(root, nim):
 
     if root is None:
         return None
 
-    if value < root.data:
-        root.left = delete_subtree(root.left, value)
+    if nim == root.nim:
+        return root
 
-    elif value > root.data:
-        root.right = delete_subtree(root.right, value)
+    elif nim < root.nim:
+        return search(root.left, nim)
+
+    else:
+        return search(root.right, nim)
+
+
+# =====================================
+# DELETE SUBTREE
+# =====================================
+def delete_subtree(root, nim):
+
+    if root is None:
+        return None
+
+    if nim < root.nim:
+        root.left = delete_subtree(root.left, nim)
+
+    elif nim > root.nim:
+        root.right = delete_subtree(root.right, nim)
 
     else:
         return None
@@ -72,142 +84,227 @@ def delete_subtree(root, value):
     return root
 
 
-# =========================
-# GRAPHVIZ TREE
-# =========================
+# =====================================
+# VISUALISASI TREE
+# =====================================
 def build_graph(tree, graph=None):
 
     if graph is None:
         graph = Digraph()
         graph.attr("node", shape="circle")
 
-    if tree is not None:
+    if tree:
 
-        graph.node(str(tree.data))
+        label = f"{tree.nama}\n{tree.nim}"
+
+        graph.node(str(tree.nim), label)
 
         if tree.left:
-            graph.edge(str(tree.data), str(tree.left.data))
+            graph.edge(str(tree.nim), str(tree.left.nim))
             build_graph(tree.left, graph)
 
         if tree.right:
-            graph.edge(str(tree.data), str(tree.right.data))
+            graph.edge(str(tree.nim), str(tree.right.nim))
             build_graph(tree.right, graph)
 
     return graph
 
 
-# =========================
+# =====================================
+# DEKODE NIM
+# =====================================
+def decode_nim(nim):
+
+    nim = str(nim)
+
+    fakultas = nim[0:2]
+    jurusan = nim[2:5]
+    jalur = nim[5:7]
+    angkatan = nim[7:9]
+    lulus = nim[9:11]
+    unik = nim[11:14]
+
+    jalur_map = {
+        "18": "SNBP",
+        "28": "SNBT",
+        "38": "MANDIRI"
+    }
+
+    return {
+        "Fakultas": fakultas,
+        "Jurusan": jurusan,
+        "Jalur Masuk": jalur_map.get(jalur, "Tidak diketahui"),
+        "Angkatan": f"20{angkatan}",
+        "Perkiraan Lulus": f"20{lulus}",
+        "Kode Unik": unik
+    }
+
+
+# =====================================
 # STREAMLIT
-# =========================
+# =====================================
 st.set_page_config(
-    page_title="BST Visualizer",
-    page_icon="🌳",
-    layout="centered"
+    page_title="BST Mahasiswa",
+    page_icon="🎓",
+    layout="wide"
 )
 
-st.title("🌳 Binary Search Tree Visualizer")
+st.title("🎓 Binary Search Tree Data Mahasiswa")
 
-st.write("Visualisasi BST menggunakan Python + Streamlit + Graphviz")
+st.write("""
+Aplikasi BST untuk pencarian dan visualisasi data mahasiswa berdasarkan NIM.
+""")
 
 
-# =========================
+# =====================================
 # SESSION STATE
-# =========================
+# =====================================
 if "root" not in st.session_state:
     st.session_state.root = None
 
 
-# =========================
-# INPUT DATA
-# =========================
-st.subheader("Input Data")
+# =====================================
+# INPUT DATA MAHASISWA
+# =====================================
+st.header("➕ Tambah Mahasiswa")
 
-input_data = st.text_input(
-    "Masukkan angka dipisahkan koma",
-    placeholder="Contoh: 50,30,70,20,40"
-)
+col1, col2 = st.columns(2)
 
-if st.button("Tambah Data"):
+with col1:
+    nim = st.text_input(
+        "Input NIM",
+        placeholder="08011182328001"
+    )
 
-    if input_data:
+with col2:
+    nama = st.text_input(
+        "Input Nama Mahasiswa"
+    )
 
-        data_list = input_data.split(",")
+if st.button("Tambah Mahasiswa"):
 
-        for item in data_list:
+    if nim and nama:
 
-            try:
-                value = int(item.strip())
+        try:
 
-                st.session_state.root = insert(
-                    st.session_state.root,
-                    value
-                )
+            nim_int = int(nim)
 
-            except:
-                st.error(f"Input salah: {item}")
+            st.session_state.root = insert(
+                st.session_state.root,
+                nim_int,
+                nama
+            )
 
-        st.success("Data berhasil ditambahkan")
+            st.success("Mahasiswa berhasil ditambahkan")
+
+        except:
+            st.error("NIM harus berupa angka")
 
 
-# =========================
-# TAMPILKAN TREE
-# =========================
+# =====================================
+# VISUALISASI TREE
+# =====================================
 if st.session_state.root:
 
-    st.subheader("Visualisasi Tree")
+    st.header("🌳 Visualisasi BST")
 
     graph = build_graph(st.session_state.root)
 
     st.graphviz_chart(graph)
 
-    # Traversal
-    inorder_result = []
-    preorder_result = []
-    postorder_result = []
 
-    inorder(st.session_state.root, inorder_result)
-    preorder(st.session_state.root, preorder_result)
-    postorder(st.session_state.root, postorder_result)
+# =====================================
+# TAMPILKAN DATA
+# =====================================
+if st.session_state.root:
 
-    st.subheader("Traversal")
+    st.header("📋 Data Mahasiswa")
 
-    st.write("### Inorder")
-    st.write(inorder_result)
+    hasil = []
 
-    st.write("### Preorder")
-    st.write(preorder_result)
+    inorder(st.session_state.root, hasil)
 
-    st.write("### Postorder")
-    st.write(postorder_result)
-
-    st.write(f"### Root / Head : {st.session_state.root.data}")
+    st.dataframe(hasil, use_container_width=True)
 
 
-# =========================
-# HAPUS DATA
-# =========================
-st.subheader("Hapus Subtree")
+# =====================================
+# SEARCH MAHASISWA
+# =====================================
+st.header("🔍 Cari Mahasiswa")
 
-hapus = st.number_input(
-    "Masukkan nilai yang ingin dihapus",
-    step=1
+cari_nim = st.text_input(
+    "Masukkan NIM yang dicari"
 )
 
-if st.button("Hapus Data"):
+if st.button("Cari"):
 
-    st.session_state.root = delete_subtree(
-        st.session_state.root,
-        int(hapus)
-    )
+    if cari_nim:
 
-    st.success("Subtree berhasil dihapus")
+        try:
+
+            hasil = search(
+                st.session_state.root,
+                int(cari_nim)
+            )
+
+            if hasil:
+
+                st.success("Mahasiswa ditemukan")
+
+                st.write(f"### Nama : {hasil.nama}")
+                st.write(f"### NIM : {hasil.nim}")
+
+                info = decode_nim(hasil.nim)
+
+                st.subheader("Informasi NIM")
+
+                st.write(f"Fakultas : {info['Fakultas']}")
+                st.write(f"Jurusan : {info['Jurusan']}")
+                st.write(f"Jalur Masuk : {info['Jalur Masuk']}")
+                st.write(f"Angkatan : {info['Angkatan']}")
+                st.write(f"Perkiraan Lulus : {info['Perkiraan Lulus']}")
+                st.write(f"Kode Unik : {info['Kode Unik']}")
+
+            else:
+                st.error("Mahasiswa tidak ditemukan")
+
+        except:
+            st.error("NIM tidak valid")
 
 
-# =========================
-# RESET TREE
-# =========================
-if st.button("Reset Tree"):
+# =====================================
+# HAPUS DATA
+# =====================================
+st.header("❌ Hapus Subtree")
+
+hapus_nim = st.text_input(
+    "Masukkan NIM yang ingin dihapus"
+)
+
+if st.button("Hapus"):
+
+    if hapus_nim:
+
+        try:
+
+            st.session_state.root = delete_subtree(
+                st.session_state.root,
+                int(hapus_nim)
+            )
+
+            st.success("Subtree berhasil dihapus")
+
+        except:
+            st.error("Input tidak valid")
+
+
+# =====================================
+# RESET
+# =====================================
+st.header("🔄 Reset")
+
+if st.button("Reset Semua Data"):
 
     st.session_state.root = None
 
-    st.success("Tree berhasil direset")
+    st.success("Semua data berhasil dihapus")
