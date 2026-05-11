@@ -1,7 +1,8 @@
 import streamlit as st
+from graphviz import Digraph
 
 # =========================
-# Struktur Node BST
+# NODE BST
 # =========================
 class Node:
     def __init__(self, data):
@@ -11,14 +12,16 @@ class Node:
 
 
 # =========================
-# Insert Data
+# INSERT BST
 # =========================
 def insert(root, data):
+
     if root is None:
         return Node(data)
 
     if data < root.data:
         root.left = insert(root.left, data)
+
     elif data > root.data:
         root.right = insert(root.right, data)
 
@@ -26,7 +29,7 @@ def insert(root, data):
 
 
 # =========================
-# Traversal
+# TRAVERSAL
 # =========================
 def inorder(root, result):
     if root:
@@ -50,9 +53,10 @@ def postorder(root, result):
 
 
 # =========================
-# Hapus Subtree
+# DELETE SUBTREE
 # =========================
 def delete_subtree(root, value):
+
     if root is None:
         return None
 
@@ -69,26 +73,31 @@ def delete_subtree(root, value):
 
 
 # =========================
-# Menampilkan Pohon
+# GRAPHVIZ TREE
 # =========================
-def display_tree(node, level=0, prefix="Root: "):
-    result = ""
+def build_graph(tree, graph=None):
 
-    if node is not None:
+    if graph is None:
+        graph = Digraph()
+        graph.attr("node", shape="circle")
 
-        result += "    " * level + prefix + str(node.data) + "\n"
+    if tree is not None:
 
-        if node.left:
-            result += display_tree(node.left, level + 1, "L--- ")
+        graph.node(str(tree.data))
 
-        if node.right:
-            result += display_tree(node.right, level + 1, "R--- ")
+        if tree.left:
+            graph.edge(str(tree.data), str(tree.left.data))
+            build_graph(tree.left, graph)
 
-    return result
+        if tree.right:
+            graph.edge(str(tree.data), str(tree.right.data))
+            build_graph(tree.right, graph)
+
+    return graph
 
 
 # =========================
-# Streamlit UI
+# STREAMLIT
 # =========================
 st.set_page_config(
     page_title="BST Visualizer",
@@ -96,84 +105,90 @@ st.set_page_config(
     layout="centered"
 )
 
-st.title("🌳 Binary Search Tree (BST) Visualizer")
-st.write("Implementasi BST menggunakan Python dan Streamlit")
+st.title("🌳 Binary Search Tree Visualizer")
+
+st.write("Visualisasi BST menggunakan Python + Streamlit + Graphviz")
 
 
 # =========================
-# Session State
+# SESSION STATE
 # =========================
 if "root" not in st.session_state:
     st.session_state.root = None
 
 
 # =========================
-# Input Data
+# INPUT DATA
 # =========================
-st.subheader("Input Data BST")
+st.subheader("Input Data")
 
 input_data = st.text_input(
-    "Masukkan beberapa angka (pisahkan dengan koma)",
-    placeholder="Contoh: 20,23,34,245,4567,1"
+    "Masukkan angka dipisahkan koma",
+    placeholder="Contoh: 50,30,70,20,40"
 )
 
 if st.button("Tambah Data"):
 
     if input_data:
 
-        numbers = input_data.split(",")
+        data_list = input_data.split(",")
 
-        for num in numbers:
+        for item in data_list:
 
             try:
-                value = int(num.strip())
+                value = int(item.strip())
+
                 st.session_state.root = insert(
                     st.session_state.root,
                     value
                 )
 
             except:
-                st.error(f"Input tidak valid: {num}")
+                st.error(f"Input salah: {item}")
 
-        st.success("Data berhasil ditambahkan!")
+        st.success("Data berhasil ditambahkan")
 
 
 # =========================
-# Tampilkan Tree
+# TAMPILKAN TREE
 # =========================
 if st.session_state.root:
 
-    st.subheader("Visualisasi Pohon BST")
+    st.subheader("Visualisasi Tree")
 
-    tree_output = display_tree(st.session_state.root)
+    graph = build_graph(st.session_state.root)
 
-    st.code(tree_output, language="text")
-
+    st.graphviz_chart(graph)
 
     # Traversal
-    in_result = []
-    pre_result = []
-    post_result = []
+    inorder_result = []
+    preorder_result = []
+    postorder_result = []
 
-    inorder(st.session_state.root, in_result)
-    preorder(st.session_state.root, pre_result)
-    postorder(st.session_state.root, post_result)
+    inorder(st.session_state.root, inorder_result)
+    preorder(st.session_state.root, preorder_result)
+    postorder(st.session_state.root, postorder_result)
 
     st.subheader("Traversal")
 
-    st.write(f"**Inorder:** {in_result}")
-    st.write(f"**Preorder:** {pre_result}")
-    st.write(f"**Postorder:** {post_result}")
+    st.write("### Inorder")
+    st.write(inorder_result)
 
-    st.write(f"**Root/Head:** {st.session_state.root.data}")
+    st.write("### Preorder")
+    st.write(preorder_result)
+
+    st.write("### Postorder")
+    st.write(postorder_result)
+
+    st.write(f"### Root / Head : {st.session_state.root.data}")
 
 
 # =========================
-# Hapus Node
+# HAPUS DATA
 # =========================
 st.subheader("Hapus Subtree")
 
-hapus_nilai = st.number_input(
+hapus = st.number_input(
     "Masukkan nilai yang ingin dihapus",
     step=1
 )
@@ -182,14 +197,14 @@ if st.button("Hapus Data"):
 
     st.session_state.root = delete_subtree(
         st.session_state.root,
-        int(hapus_nilai)
+        int(hapus)
     )
 
     st.success("Subtree berhasil dihapus")
 
 
 # =========================
-# Reset Tree
+# RESET TREE
 # =========================
 if st.button("Reset Tree"):
 
